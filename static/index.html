@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Room</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        #chat { width: 100%; height: 500px; overflow: auto; border: 1px solid #ccc; margin-bottom: 10px; }
+        #message-input { width: 100%; padding: 10px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+    <h1>Chat Room</h1>
+    <div id="chat"></div>
+    <input type="text" id="message-input" placeholder="Type your message here...">
+
+    <script>
+        const ws = new WebSocket('ws://127.0.0.1:3000/ws');
+        const chatDiv = document.getElementById('chat');
+        const messageInput = document.getElementById('message-input');
+
+        ws.addEventListener('open', () => {
+            const username = prompt('Enter your username:');
+            ws.send(JSON.stringify({ type: 'join', username }));
+        });
+
+        ws.addEventListener('message', (event) => {
+            const msg = JSON.parse(event.data);
+            switch (msg.type) {
+                case 'Join':
+                    chatDiv.innerHTML += `<p><strong>${msg.username}</strong> joined the chat.</p>`;
+                    break;
+                case 'Leave':
+                    chatDiv.innerHTML += `<p><strong>${msg.username}</strong> left the chat.</p>`;
+                    break;
+                case 'Message':
+                    chatDiv.innerHTML += `<p><strong>${msg.username}:</strong> ${msg.content}</p>`;
+                    break;
+                case 'UserList':
+                    console.log('Online users:', msg.users);
+                    break;
+            }
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        });
+
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && messageInput.value) {
+                const message = messageInput.value;
+                ws.send(JSON.stringify({ type: 'message', content: message }));
+                messageInput.value = '';
+            }
+        });
+    </script>
+</body>
+</html>
